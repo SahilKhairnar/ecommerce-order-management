@@ -1,15 +1,13 @@
 package com.ec.ecommerceordermanagement.cart.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 
 /**
  * Represents the response returned by the API for the cart item
  */
+@Builder
 @Getter
 @Setter
 @NoArgsConstructor
