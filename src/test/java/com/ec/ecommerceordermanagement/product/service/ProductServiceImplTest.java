@@ -14,7 +14,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Executable;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -97,6 +96,7 @@ public class ProductServiceImplTest {
         verify(productMapper).toEntity(request);
         verify(productRepository).save(product);
         verify(inventoryService).initializeInventory(savedProduct);
+        verify(productRepository).save(argThat(saved -> saved.getStatus() == ProductStatus.ACTIVE));
         verify(productMapper).toResponse(savedProduct);
     }
 

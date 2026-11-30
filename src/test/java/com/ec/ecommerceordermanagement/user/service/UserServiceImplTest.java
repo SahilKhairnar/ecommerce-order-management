@@ -1,5 +1,7 @@
 package com.ec.ecommerceordermanagement.user.service;
 
+import com.ec.ecommerceordermanagement.cart.service.CartService;
+import com.ec.ecommerceordermanagement.common.exception.ResourceNotFoundException;
 import com.ec.ecommerceordermanagement.user.dto.CreateUserRequest;
 import com.ec.ecommerceordermanagement.user.dto.UserResponse;
 import com.ec.ecommerceordermanagement.user.entity.Role;
@@ -13,6 +15,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,6 +33,9 @@ public class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private CartService cartService;
 
     @InjectMocks
     private UserServiceImpl userServiceImpl;
@@ -93,6 +100,81 @@ public class UserServiceImplTest {
         verify(userMapper).toEntity(request);
         verify(passwordEncoder).encode(request.getPassword());
         verify(userRepository).save(any(User.class));
+        verify(cartService).createCart(any(User.class));
         verify(userMapper).toResponse(savedUser);
+    }
+
+    /**
+     * Tests that the registration fails if the email is already registered
+     */
+    @Test
+    void registerUser_shouldThrowException_whenEmailAlreadyExists() {
+
+        CreateUserRequest request = new CreateUserRequest();
+        request.setEmail("test@example.com");
+
+        when(userRepository.existsByEmail(request.getEmail())).thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> userServiceImpl.registerUser(request));
+
+        verify(userRepository).existsByEmail(request.getEmail());
+        verify(userRepository, never()).save(any(User.class));
+        verify(cartService, never()).createCart(any(User.class));
+    }
+
+    /**
+     * Tests that the user is successfully retrieved using the ID
+     */
+    @Test
+    void getUserById_shouldReturnUserResponse_whenUserExists() {
+
+        Long userId = 1L;
+
+        User user = User.builder()
+                .id(userId)
+                .email("test@example.com")
+                .firstName("FirstName")
+                .lastName("LastName")
+                .role(Role.CUSTOMER)
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        UserResponse expectedResponse = new UserResponse();
+        expectedResponse.setId(userId);
+        expectedResponse.setEmail(user.getEmail());
+        expectedResponse.setFirstName(user.getFirstName());
+        expectedResponse.setLastName(user.getLastName());
+        expectedResponse.setRole(user.getRole());
+        expectedResponse.setStatus(user.getStatus());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userMapper.toResponse(user)).thenReturn(expectedResponse);
+
+        UserResponse actualResponse = userServiceImpl.getUserById(userId);
+
+        assertNotNull(actualResponse);
+        assertEquals(userId, actualResponse.getId());
+        assertEquals(expectedResponse.getEmail(), actualResponse.getEmail());
+
+        verify(userRepository).findById(userId);
+        verify(userMapper).toResponse(user);
+    }
+
+    /**
+     * Tests that ResourceNotFoundException is thrown when the user does not exists
+     */
+    @Test
+    void getUserById_shouldThrowException_whenUserDoesNotExist() {
+
+        Long userId = 999L;
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> userServiceImpl.getUserById(userId));
+
+        verify(userRepository).findById(userId);
+        verify(userMapper, never()).toResponse(any(User.class));
     }
 }
