@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -64,8 +65,9 @@ public class Order {
     /**
      * Items included in this order
      */
-    @OneToMany(mappedBy = "order")
-    private List<OrderItem> orderItems;
+    @Builder.Default
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    private List<OrderItem> orderItems = new ArrayList<>();
 
     /**
      * Sets creation and update timestamps before the order is persisted
