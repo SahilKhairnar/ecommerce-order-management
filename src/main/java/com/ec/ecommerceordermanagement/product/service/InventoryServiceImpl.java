@@ -96,4 +96,72 @@ public class InventoryServiceImpl implements InventoryService{
 
         return inventoryMapper.toResponse(updatedInventory);
     }
+
+    /**
+     * Moves the stock from available quantity to reserved quantity
+     *
+     * @param productId unique identifier of the product
+     * @param quantity quantity to move from available to reserve
+     */
+    @Override
+    public void moveToReserveQuantity(Long productId, Integer quantity) {
+
+        // Validate the quantity
+        if (quantity == null || quantity <= 0)
+            throw new IllegalArgumentException("Quantity to move to reserved quantity must be positive");
+
+        // Retrieve the Inventory entity
+        Inventory inventory = inventoryRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Inventory not found with the id: " + productId
+                ));
+
+        // Verify if the quantity to update is valid
+        if (inventory.getAvailableQuantity() < quantity) {
+            throw new IllegalArgumentException("Insufficient stock to move to reserved quantity");
+        }
+
+        // Calculate and set the new available and reserved quantities
+        Integer newAvailableQuantity = inventory.getAvailableQuantity() - quantity;
+        Integer newReservedQuantity = inventory.getReservedQuantity() + quantity;
+
+        inventory.setAvailableQuantity(newAvailableQuantity);
+        inventory.setReservedQuantity(newReservedQuantity);
+
+        inventoryRepository.save(inventory);
+    }
+
+    /**
+     * Restores the inventory stock from reserved quantity to available quantity
+     *
+     * @param productId unique identifier of the product
+     * @param quantity quantity to move from reserved to available
+     */
+    @Override
+    public void restoreReservedQuantity(Long productId, Integer quantity) {
+
+        // Validate the quantity
+        if (quantity == null || quantity <= 0)
+            throw new IllegalArgumentException("Quantity to restore must be positive");
+
+        // Retrieve the Inventory entity
+        Inventory inventory = inventoryRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Inventory not found with the id: " + productId
+                ));
+
+        // Verify if the quantity to update is valid
+        if (inventory.getReservedQuantity() < quantity) {
+            throw new IllegalArgumentException("Insufficient reserved quantity to restore");
+        }
+
+        // Calculate and set the new available and reserved quantities
+        Integer newReservedQuantity = inventory.getReservedQuantity() - quantity;
+        Integer newAvailableQuantity = inventory.getAvailableQuantity() + quantity;
+
+        inventory.setAvailableQuantity(newAvailableQuantity);
+        inventory.setReservedQuantity(newReservedQuantity);
+
+        inventoryRepository.save(inventory);
+    }
 }

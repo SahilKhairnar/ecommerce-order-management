@@ -41,4 +41,20 @@ public interface InventoryService {
      * @return updated inventory details
      */
     InventoryResponse updateInventory(Long productId, UpdateInventoryRequest request);
+
+    /**
+     * Moves the stock from available quantity to reserved quantity
+     *
+     * @param productId unique identifier of the product
+     * @param quantity quantity to move from available to reserved
+     */
+    void moveToReserveQuantity(Long productId, Integer quantity);
+
+    /**
+     * Restores the inventory stock from reserved quantity to available quantity
+     *
+     * @param productId unique identifier of the product
+     * @param quantity quantity to move from reserved to available
+     */
+    void restoreReservedQuantity(Long productId, Integer quantity);
 }
